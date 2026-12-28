@@ -40,12 +40,13 @@ def last_three(symbol, df):
     newest = df[signal].tail(3).iloc[::-1]
     for n, (date, candle) in enumerate(newest.iterrows(), start=1):
         row[f"Date_{n}"] = date.strftime("%Y-%m-%d")
+        row[f"High_{n}"] = round(float(candle["High"]), 2)
         row[f"Close_{n}"] = round(float(candle["Close"]), 2)
     return row
 
 
 def to_weekly(df):
-    week = df.resample("W-FRI").agg({"Close": "last", "Volume": "sum"}).dropna()
+    week = df.resample("W-FRI").agg({"High": "max", "Close": "last", "Volume": "sum"}).dropna()
     now = pd.Timestamp.now(tz="Asia/Kolkata")
     end = week.index[-1].date()
     if end > now.date() or (end == now.date() and now.hour < 16):
@@ -74,7 +75,7 @@ for i in range(0, len(symbols), 50):
                        group_by="ticker", auto_adjust=False, progress=False)
     for s in batch:
         try:
-            df = data[s + ".NS"][["Close", "Volume"]].dropna()
+            df = data[s + ".NS"][["High", "Close", "Volume"]].dropna()
             if df.empty:
                 raise ValueError("no data")
             now = pd.Timestamp.now(tz="Asia/Kolkata")
@@ -94,7 +95,7 @@ for i in range(0, len(symbols), 50):
     print(f"Done {min(i + 50, len(symbols))} of {len(symbols)}")
 
 # 3. Save
-columns = ["Symbol", "Date_1", "Close_1", "Date_2", "Close_2", "Date_3", "Close_3"]
+columns = ["Symbol"] + [f"{name}_{n}" for n in (1, 2, 3) for name in ("Date", "High", "Close")]
 for found, path in ((rows, OUTPUT), (weekly_rows, WEEKLY_OUTPUT)):
     result = pd.DataFrame(found).reindex(columns=columns)
     result = result.sort_values("Date_1", ascending=False, na_position="last")
