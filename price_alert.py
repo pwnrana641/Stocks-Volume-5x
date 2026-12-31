@@ -1,4 +1,4 @@
-# Sends a Telegram alert when price crosses above a spike candle close
+# Sends a Telegram alert when price crosses above a spike candle high
 import json, os, sys
 import pandas as pd
 import requests
@@ -25,7 +25,7 @@ for label, path in (("Daily", "nifty500_volume_spikes.csv"),
                     ("Weekly", "nifty500_weekly_spikes.csv")):
     if os.path.exists(path):
         frames.append(pd.read_csv(path).assign(Type=label))
-levels = pd.concat(frames).dropna(subset=["Close_1"])
+levels = pd.concat(frames).dropna(subset=["High_1"])
 try:
     with open("alerted.json") as f:
         state = json.load(f)
@@ -46,11 +46,11 @@ for _, row in levels.iterrows():
     except KeyError:
         continue
     for n in (1, 2, 3):
-        level, date = row[f"Close_{n}"], row[f"Date_{n}"]
+        level, date = row[f"High_{n}"], row[f"Date_{n}"]
         kind = row["Type"]
         key = f"{kind}|{s}|{date}"
         if pd.notna(level) and prev <= level < price and key not in done:
-            messages.append(f"{s} {price:.2f} crossed above close {level:.2f} ({kind} spike {date})")
+            messages.append(f"{s} {price:.2f} crossed above high {level:.2f} ({kind} spike {date})")
             done.add(key)
 
 for i in range(0, len(messages), 40):
