@@ -1,4 +1,4 @@
-# Nifty 500: Volume > 5 x previous day's EMA(Volume, 20)
+# Nifty 500: Volume > 5 x EMA(Volume, 20)
 # Saves date and close of the last 3 signal candles for each stock.
 # Google Colab: paste into a cell and press Run (after market close).
 
@@ -33,7 +33,7 @@ def rsi_streak(close):
 
 
 def last_three(symbol, df):
-    ema = df["Volume"].ewm(span=EMA_LENGTH, adjust=False).mean().shift(1)  # earlier candles only
+    ema = df["Volume"].ewm(span=EMA_LENGTH, adjust=False).mean()  # includes the current candle
     signal = df["Volume"] > ema * MULTIPLIER
     signal.iloc[:EMA_LENGTH] = False   # not enough history yet
     row = {"Symbol": symbol}
